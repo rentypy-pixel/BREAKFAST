@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Desayunos · Renty Beach</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #f5f4f0;
+      --surface:  #ffffff;
+      --surface2: #f9f8f5;
+      --border:   #e2e0da;
+      --border2:  #cccac3;
+      --text:     #1a1916;
+      --text2:    #6b6960;
+      --text3:    #9b9990;
+      --gold:     #b8860b; --gold-bg:  #fdf8ee; --gold-bd:  #e8d48a;
+      --green:    #2d6a4f; --green-bg: #eaf4ee; --green-bd: #a8d5b5;
+      --red:      #c0392b; --red-bg:   #fdecea; --red-bd:   #f0aba4;
+      --blue:     #1a5fa0; --blue-bg:  #eaf2fb; --blue-bd:  #9ec5e8;
+      --radius: 10px; --radius-lg: 14px;
+      --shadow: 0 1px 3px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.05);
+    }
+    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.6; min-height:100vh; }
+
+    /* HEADER */
+    header { background:var(--text); color:#fff; padding:0 1.5rem; display:flex; align-items:center; justify-content:space-between; height:60px; position:sticky; top:0; z-index:100; gap:12px; flex-wrap:wrap; }
+    .header-brand { display:flex; align-items:center; gap:12px; }
+    .logo { width:34px; height:34px; border-radius:8px; background:linear-gradient(135deg,#c9a84c,#8b6914); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+    .header-brand h1 { font-size:15px; font-weight:600; }
+    .header-brand span { font-size:11px; color:#9b9a97; font-weight:300; }
+    .header-right { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+
+    /* LAYOUT */
+    .container { max-width:1100px; margin:0 auto; padding:1.5rem 1.5rem 4rem; }
+
+    /* KPIs */
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:1.5rem; }
+    .kpi-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
+    .kpi-label { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; display:flex; align-items:center; gap:5px; }
+    .kpi-value { font-size:18px; font-weight:600; }
+    .kpi-card.gold  { background:var(--gold-bg);  border-color:var(--gold-bd);  } .kpi-card.gold  .kpi-value { color:var(--gold);  }
+    .kpi-card.green { background:var(--green-bg); border-color:var(--green-bd); } .kpi-card.green .kpi-value { color:var(--green); }
+    .kpi-card.red   { background:var(--red-bg);   border-color:var(--red-bd);   } .kpi-card.red   .kpi-value { color:var(--red);   }
+    .kpi-card.blue  { background:var(--blue-bg);  border-color:var(--blue-bd);  } .kpi-card.blue  .kpi-value { color:var(--blue);  }
+
+    /* TABS */
+    .tabs { display:flex; gap:4px; margin-bottom:1.25rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:4px; width:fit-content; }
+    .tab-btn { padding:7px 18px; border-radius:7px; border:none; background:transparent; font-family:inherit; font-size:13px; font-weight:500; color:var(--text2); cursor:pointer; transition:all .18s; display:flex; align-items:center; gap:6px; }
+    .tab-btn:hover { background:var(--bg); color:var(--text); }
+    .tab-btn.active { background:var(--text); color:#fff; }
+
+    /* CARDS */
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
+    .card-header { padding:13px 18px; border-bottom:1px solid var(--border); font-weight:600; font-size:13px; display:flex; align-items:center; gap:8px; background:var(--surface2); }
+    .card-body { padding:18px; }
+
+    /* FORM */
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px; align-items:end; }
+    .field label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--text2); margin-bottom:5px; font-weight:500; }
+    .field input, .field select { width:100%; padding:8px 11px; border:1px solid var(--border2); border-radius:var(--radius); font-family:inherit; font-size:13px; color:var(--text); background:var(--surface); transition:border-color .15s,box-shadow .15s; outline:none; }
+    .field input:focus, .field select:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(26,95,160,.10); }
+
+    /* BUTTONS */
+    .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:var(--radius); border:1px solid var(--border2); font-family:inherit; font-size:13px; font-weight:500; cursor:pointer; transition:all .15s; }
+    .btn svg { width:14px; height:14px; flex-shrink:0; }
+    .btn-primary { background:var(--text); color:#fff; border-color:var(--text); }
+    .btn-primary:hover { background:#333; }
+    .btn-gold  { background:var(--gold-bg);  color:var(--gold);  border-color:var(--gold-bd);  }
+    .btn-gold:hover  { background:#fdf0cc; }
+    .btn-green { background:var(--green-bg); color:var(--green); border-color:var(--green-bd); }
+    .btn-green:hover { background:#d5ede0; }
+    .btn-blue  { background:var(--blue-bg);  color:var(--blue);  border-color:var(--blue-bd);  }
+    .btn-blue:hover  { background:#d5e8f7; }
+    .btn-red   { background:var(--red-bg);   color:var(--red);   border-color:var(--red-bd);   }
+    .btn-red:hover   { background:#fad8d5; }
+    .btn-ghost { background:transparent; color:var(--text2); }
+    .btn-ghost:hover { background:var(--bg); color:var(--text); }
+    .btn-sm { padding:6px 13px; font-size:12px; }
+    .btn-dark { background:#fff2; color:#fff; border-color:#fff3; font-size:12px; padding:6px 12px; }
+    .btn-dark:hover { background:#fff3; }
+
+    /* FILTERS */
+    .filters { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; }
+    .filters .field label { font-size:10px; }
+    .filters .field input, .filters .field select { padding:6px 10px; font-size:12px; }
+
+    /* TABLE */
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    thead tr { background:var(--surface2); border-bottom:2px solid var(--border); }
+    thead th { padding:10px 14px; text-align:left; font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--text2); white-space:nowrap; }
+    th.num, td.num { text-align:center; }
+    th.right, td.right { text-align:right; }
+    tbody tr { border-bottom:1px solid var(--border); transition:background .1s; }
+    tbody tr:hover { background:var(--surface2); }
+    tbody tr:last-child { border-bottom:none; }
+    td { padding:10px 14px; color:var(--text); vertical-align:middle; }
+    td.muted { color:var(--text2); font-style:italic; }
+    tfoot tr { background:var(--surface2); border-top:2px solid var(--border); }
+    tfoot td { padding:10px 14px; font-weight:600; font-size:13px; }
+    .badge { display:inline-block; padding:2px 9px; border-radius:99px; font-size:11px; font-weight:500; }
+    .badge-gold  { background:var(--gold-bg);  color:var(--gold);  border:1px solid var(--gold-bd);  }
+    .badge-green { background:var(--green-bg); color:var(--green); border:1px solid var(--green-bd); }
+    .badge-blue  { background:var(--blue-bg);  color:var(--blue);  border:1px solid var(--blue-bd);  }
+    .text-gold  { color:var(--gold);  font-weight:600; }
+    .text-green { color:var(--green); font-weight:600; }
+    .text-red   { color:var(--red);   font-weight:600; }
+    .btn-del { background:none; border:none; cursor:pointer; color:#ccc; padding:4px; border-radius:6px; transition:all .15s; display:flex; }
+    .btn-del:hover { color:var(--red); background:var(--red-bg); }
+
+    /* RESUMEN */
+    .resumen-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:1.5rem; }
+    .resumen-big { border-radius:var(--radius-lg); padding:20px; }
+    .rb-label { font-size:12px; color:var(--text2); margin-bottom:8px; }
+    .rb-value { font-size:26px; font-weight:700; margin-bottom:4px; }
+    .rb-sub { font-size:12px; color:var(--text2); }
+
+    /* BACKUP MODAL */
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:200; align-items:center; justify-content:center; padding:1rem; }
+    .modal-overlay.open { display:flex; }
+    .modal { background:var(--surface); border-radius:var(--radius-lg); padding:1.5rem; max-width:480px; width:100%; box-shadow:var(--shadow); }
+    .modal h3 { font-size:16px; font-weight:600; margin-bottom:8px; }
+    .modal p { font-size:13px; color:var(--text2); margin-bottom:1.25rem; line-height:1.7; }
+    .modal-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .drop-zone { border:2px dashed var(--border2); border-radius:var(--radius); padding:2rem; text-align:center; color:var(--text2); font-size:13px; cursor:pointer; transition:all .2s; margin-bottom:1rem; }
+    .drop-zone:hover, .drop-zone.drag { border-color:var(--blue); background:var(--blue-bg); color:var(--blue); }
+    .drop-zone svg { width:32px; height:32px; margin-bottom:8px; opacity:.5; display:block; margin-left:auto; margin-right:auto; }
+
+    /* PREVIEW */
+    #preview-importe { margin-top:12px; padding:10px 14px; background:var(--gold-bg); border:1px solid var(--gold-bd); border-radius:var(--radius); font-size:13px; display:none; }
+
+    /* EMPTY */
+    .empty { text-align:center; padding:3rem 1rem; color:var(--text2); }
+    .empty svg { width:40px; height:40px; margin-bottom:12px; opacity:.3; display:block; margin:0 auto 12px; }
+    .empty p { font-size:13px; }
+
+    /* TOAST */
+    #toast { position:fixed; bottom:24px; right:24px; z-index:9999; padding:12px 20px; border-radius:var(--radius); font-size:13px; font-weight:500; display:none; align-items:center; gap:8px; box-shadow:var(--shadow); }
+    #toast.success { background:var(--green-bg); color:var(--green); border:1px solid var(--green-bd); }
+    #toast.error   { background:var(--red-bg);   color:var(--red);   border:1px solid var(--red-bd);   }
+
+    .section { display:none; }
+    .section.active { display:block; }
+
+    @media(max-width:640px) {
+      .container { padding:1rem; }
+      header { height:auto; padding:.75rem 1rem; }
+      .resumen-grid { grid-template-columns:1fr; }
+      .form-grid { grid-template-columns:1fr 1fr; }
+      .tabs { width:100%; }
+      .tab-btn { flex:1; justify-content:center; font-size:12px; padding:7px 8px; }
+      .tab-btn span.tab-label { display:none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-brand">
+    <div class="logo">🏨</div>
+    <div>
+      <h1>Renty Beach</h1>
+      <span>Control de Desayunos · Restaurante</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-dark" onclick="openBackup()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Backup / Restaurar
+    </button>
+    <button class="btn btn-green btn-sm" onclick="exportExcel()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Excel
+    </button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="container">
+  <div class="kpi-grid" id="kpis"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('desayunos')" id="tab-desayunos">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+      <span class="tab-label">Desayunos</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('egresos')" id="tab-egresos">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      <span class="tab-label">Egresos</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('resumen')" id="tab-resumen">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span class="tab-label">Resumen</span>
+    </button>
+  </div>
+
+  <!-- DESAYUNOS -->
+  <div class="section active" id="section-desayunos">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Registrar desayunos
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field"><label>Fecha</label><input type="date" id="inp-fecha" /></div>
+          <div class="field"><label>Adultos</label><input type="number" id="inp-adultos" min="0" value="0" /></div>
+          <div class="field"><label>Infantes</label><input type="number" id="inp-infantes" min="0" value="0" /></div>
+          <div class="field"><label>Observación (opcional)</label><input type="text" id="inp-obs" placeholder="Ej: 3 son Cabaña Victoria..." /></div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="agregarDesayuno()" style="width:100%;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Agregar registro
+            </button>
+          </div>
+        </div>
+        <div id="preview-importe">
+          <span style="color:var(--text2);">Importe a registrar:</span>
+          <strong id="preview-val" style="color:var(--gold); margin-left:8px;"></strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <div class="field"><label>Desde</label><input type="date" id="fil-desde" onchange="renderTablaDesayunos()" /></div>
+      <div class="field"><label>Hasta</label><input type="date" id="fil-hasta" onchange="renderTablaDesayunos()" /></div>
+      <div class="field">
+        <label>Filtrar por</label>
+        <select id="fil-tipo" onchange="renderTablaDesayunos()">
+          <option value="todos">Todos</option>
+          <option value="adultos">Con adultos</option>
+          <option value="infantes">Con infantes</option>
+        </select>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="limpiarFiltros()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        Limpiar
+      </button>
+    </div>
+
+    <div class="card"><div id="tabla-desayunos-wrap" class="table-wrap"></div></div>
+  </div>
+
+  <!-- EGRESOS -->
+  <div class="section" id="section-egresos">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        Registrar egreso / pago
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field"><label>Fecha</label><input type="date" id="eg-fecha" /></div>
+          <div class="field" style="grid-column:span 2;"><label>Concepto</label><input type="text" id="eg-concepto" placeholder="Ej: Pago desayunos semana del 01/06..." /></div>
+          <div class="field"><label>Monto (Gs.)</label><input type="number" id="eg-monto" min="0" placeholder="0" /></div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="agregarEgreso()" style="width:100%;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Registrar egreso
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div id="tabla-egresos-wrap" class="table-wrap"></div></div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="section" id="section-resumen">
+    <div id="resumen-contenido"></div>
+  </div>
+</main>
+
+<!-- MODAL BACKUP -->
+<div class="modal-overlay" id="modal-backup">
+  <div class="modal">
+    <h3>📦 Backup y Restauración</h3>
+    <p>Descargá un archivo <strong>.json</strong> con todos tus datos como respaldo. Para restaurar, subí ese mismo archivo y se cargará todo automáticamente.</p>
+
+    <div style="display:flex; gap:10px; margin-bottom:1.5rem; flex-wrap:wrap;">
+      <button class="btn btn-green" onclick="descargarBackup()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Descargar backup (.json)
+      </button>
+    </div>
+
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()"
+      ondragover="event.preventDefault(); this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <strong>Subir backup</strong>
+      <div style="margin-top:4px;">Hacé clic o arrastrá tu archivo .json aquí</div>
+    </div>
+    <input type="file" id="file-input" accept=".json" style="display:none" onchange="cargarBackup(this)" />
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeBackup()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── DATOS INICIALES (Junio 2026 cargado desde Excel) ───────────────────────
+const DATOS_INICIALES = {
+  desayunos: [{"id":1748000000001,"fecha":"2026-06-01","adultos":12,"infantes":1,"obs":""},{"id":1748000000002,"fecha":"2026-06-02","adultos":5,"infantes":0,"obs":""},{"id":1748000000003,"fecha":"2026-06-03","adultos":1,"infantes":0,"obs":""},{"id":1748000000004,"fecha":"2026-06-04","adultos":11,"infantes":2,"obs":""},{"id":1748000000005,"fecha":"2026-06-05","adultos":18,"infantes":0,"obs":"3 son de Cabaña Antonella"},{"id":1748000000006,"fecha":"2026-06-06","adultos":23,"infantes":0,"obs":"3 son de Cabaña Antonella"},{"id":1748000000007,"fecha":"2026-06-07","adultos":19,"infantes":0,"obs":"5 son de Cabaña Victoria"},{"id":1748000000008,"fecha":"2026-06-08","adultos":6,"infantes":0,"obs":""},{"id":1748000000009,"fecha":"2026-06-09","adultos":9,"infantes":0,"obs":""},{"id":1748000000010,"fecha":"2026-06-10","adultos":7,"infantes":0,"obs":""},{"id":1748000000011,"fecha":"2026-06-11","adultos":8,"infantes":1,"obs":""},{"id":1748000000012,"fecha":"2026-06-12","adultos":4,"infantes":0,"obs":"4 son de Cabaña Victoria"},{"id":1748000000013,"fecha":"2026-06-13","adultos":16,"infantes":0,"obs":"3 son de Cabaña Victoria"},{"id":1748000000014,"fecha":"2026-06-14","adultos":17,"infantes":0,"obs":"3 son de Cabaña Victoria"},{"id":1748000000015,"fecha":"2026-06-15","adultos":13,"infantes":0,"obs":""},{"id":1748000000016,"fecha":"2026-06-16","adultos":6,"infantes":0,"obs":""},{"id":1748000000017,"fecha":"2026-06-17","adultos":3,"infantes":0,"obs":"2 son de la Cabaña Victoria"},{"id":1748000000018,"fecha":"2026-06-18","adultos":4,"infantes":0,"obs":""},{"id":1748000000019,"fecha":"2026-06-19","adultos":7,"infantes":0,"obs":""},{"id":1748000000020,"fecha":"2026-06-20","adultos":5,"infantes":0,"obs":""}],
+  egresos: [{"id":1748000000100,"fecha":"2026-06-13","concepto":"Anticipo desayunos","monto":300000},{"id":1748000000101,"fecha":"2026-06-15","concepto":"Alquiler","monto":2000000},{"id":1748000000102,"fecha":"2026-06-15","concepto":"Cta préstamo","monto":600000},{"id":1748000000103,"fecha":"2026-06-15","concepto":"Corte del 1","monto":325000},{"id":1748000000104,"fecha":"2026-06-15","concepto":"Anticipo desayuno","monto":500000},{"id":1748000000105,"fecha":"2026-06-15","concepto":"Pedido Nabax","monto":166990}]
+};
+
+const PRECIO = 25000;
+let desayunos = [];
+let egresos   = [];
+
+// Cargar desde localStorage; si está vacío, usar datos iniciales
+function initData() {
+  try {
+    const d = localStorage.getItem('hdz_desayunos');
+    const e = localStorage.getItem('hdz_egresos');
+    desayunos = d ? JSON.parse(d) : JSON.parse(JSON.stringify(DATOS_INICIALES.desayunos));
+    egresos   = e ? JSON.parse(e) : JSON.parse(JSON.stringify(DATOS_INICIALES.egresos));
+    if (!d) save(); // guardar los iniciales
+  } catch(err) {
+    desayunos = JSON.parse(JSON.stringify(DATOS_INICIALES.desayunos));
+    egresos   = JSON.parse(JSON.stringify(DATOS_INICIALES.egresos));
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem('hdz_desayunos', JSON.stringify(desayunos));
+    localStorage.setItem('hdz_egresos',   JSON.stringify(egresos));
+  } catch(e) {}
+}
+
+// ─── UTILS ──────────────────────────────────────────────────────────────────
+function fmt(n) { return 'Gs. ' + Math.round(n).toLocaleString('es-PY'); }
+function fmtF(d) { if(!d) return ''; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; }
+function today() { return new Date().toISOString().split('T')[0]; }
+function s(paths,w=14) { return `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${paths}</svg>`; }
+
+document.getElementById('inp-fecha').value = today();
+document.getElementById('eg-fecha').value  = today();
+
+['inp-adultos','inp-infantes'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    const a = parseInt(document.getElementById('inp-adultos').value)||0;
+    const i = parseInt(document.getElementById('inp-infantes').value)||0;
+    const t = a+i;
+    const el = document.getElementById('preview-importe');
+    if(t>0){ document.getElementById('preview-val').textContent = fmt(t*PRECIO)+' ('+t+' persona'+(t>1?'s':'')+')'; el.style.display='block'; }
+    else el.style.display='none';
+  });
+});
+
+// ─── TOAST ──────────────────────────────────────────────────────────────────
+function toast(msg, tipo='success') {
+  const t = document.getElementById('toast');
+  t.className = tipo; t.textContent = msg; t.style.display='flex';
+  setTimeout(() => t.style.display='none', 2800);
+}
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+function showTab(tab) {
+  ['desayunos','egresos','resumen'].forEach(t => {
+    document.getElementById('section-'+t).classList.toggle('active', t===tab);
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+  });
+}
+
+// ─── AGREGAR DESAYUNO ────────────────────────────────────────────────────────
+function agregarDesayuno() {
+  const fecha    = document.getElementById('inp-fecha').value;
+  const adultos  = parseInt(document.getElementById('inp-adultos').value)||0;
+  const infantes = parseInt(document.getElementById('inp-infantes').value)||0;
+  const obs      = document.getElementById('inp-obs').value.trim();
+  if(!fecha)                return toast('Seleccioná una fecha','error');
+  if(adultos+infantes===0)  return toast('Ingresá al menos 1 persona','error');
+  desayunos.push({id:Date.now(),fecha,adultos,infantes,obs});
+  desayunos.sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  save(); renderAll(); toast('Registro agregado ✓');
+  document.getElementById('inp-adultos').value=0;
+  document.getElementById('inp-infantes').value=0;
+  document.getElementById('inp-obs').value='';
+  document.getElementById('preview-importe').style.display='none';
+}
+
+function eliminarDesayuno(id) {
+  if(!confirm('¿Eliminar este registro?')) return;
+  desayunos=desayunos.filter(d=>d.id!==id);
+  save(); renderAll(); toast('Registro eliminado');
+}
+
+// ─── AGREGAR EGRESO ──────────────────────────────────────────────────────────
+function agregarEgreso() {
+  const fecha    = document.getElementById('eg-fecha').value;
+  const concepto = document.getElementById('eg-concepto').value.trim();
+  const monto    = parseFloat(document.getElementById('eg-monto').value)||0;
+  if(!fecha)    return toast('Seleccioná una fecha','error');
+  if(!concepto) return toast('Ingresá un concepto','error');
+  if(monto<=0)  return toast('Ingresá un monto válido','error');
+  egresos.push({id:Date.now(),fecha,concepto,monto});
+  egresos.sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  save(); renderAll(); toast('Egreso registrado ✓');
+  document.getElementById('eg-concepto').value='';
+  document.getElementById('eg-monto').value='';
+}
+
+function eliminarEgreso(id) {
+  if(!confirm('¿Eliminar este egreso?')) return;
+  egresos=egresos.filter(e=>e.id!==id);
+  save(); renderAll(); toast('Egreso eliminado');
+}
+
+// ─── FILTROS ─────────────────────────────────────────────────────────────────
+function filtrarDesayunos() {
+  const desde=document.getElementById('fil-desde').value;
+  const hasta=document.getElementById('fil-hasta').value;
+  const tipo=document.getElementById('fil-tipo').value;
+  return desayunos.filter(d=>{
+    if(desde && d.fecha<desde) return false;
+    if(hasta && d.fecha>hasta) return false;
+    if(tipo==='adultos'  && d.adultos===0)  return false;
+    if(tipo==='infantes' && d.infantes===0) return false;
+    return true;
+  });
+}
+function limpiarFiltros() {
+  document.getElementById('fil-desde').value='';
+  document.getElementById('fil-hasta').value='';
+  document.getElementById('fil-tipo').value='todos';
+  renderTablaDesayunos();
+}
+
+// ─── RENDER KPIs ─────────────────────────────────────────────────────────────
+function renderKPIs() {
+  const totP  = desayunos.reduce((s,d)=>s+d.adultos+d.infantes,0);
+  const totA  = desayunos.reduce((s,d)=>s+d.adultos,0);
+  const totI  = desayunos.reduce((s,d)=>s+d.infantes,0);
+  const debe  = totP*PRECIO;
+  const pag   = egresos.reduce((s,e)=>s+e.monto,0);
+  const saldo = debe-pag;
+  const kpis=[
+    {l:'Total personas', v:totP.toLocaleString('es-PY'),  c:'blue',  i:'<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>'},
+    {l:'Adultos',        v:totA.toLocaleString('es-PY'),  c:'',      i:'<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>'},
+    {l:'Infantes',       v:totI.toLocaleString('es-PY'),  c:'',      i:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>'},
+    {l:'Debe restaurante',v:fmt(debe),                    c:'gold',  i:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>'},
+    {l:'Total pagado',   v:fmt(pag),                      c:'green', i:'<polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/>'},
+    {l:saldo>=0?'Saldo pendiente':'Saldo a favor', v:fmt(Math.abs(saldo)), c:saldo>0?'red':'green', i:saldo>0?'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>':'<polyline points="20 6 9 17 4 12"/>'},
+  ];
+  document.getElementById('kpis').innerHTML=kpis.map(k=>`
+    <div class="kpi-card ${k.c}">
+      <div class="kpi-label">${s(k.i,13)} ${k.l}</div>
+      <div class="kpi-value">${k.v}</div>
+    </div>`).join('');
+}
+
+// ─── RENDER TABLA DESAYUNOS ──────────────────────────────────────────────────
+function renderTablaDesayunos() {
+  const datos=filtrarDesayunos();
+  const wrap=document.getElementById('tabla-desayunos-wrap');
+  if(datos.length===0){
+    wrap.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg><p>Sin registros. Agregá el primero arriba.</p></div>`;
+    return;
+  }
+  const tI=datos.reduce((s,d)=>s+d.adultos+d.infantes,0);
+  const tA=datos.reduce((s,d)=>s+d.adultos,0);
+  const tInf=datos.reduce((s,d)=>s+d.infantes,0);
+  const tM=datos.reduce((s,d)=>s+(d.adultos+d.infantes)*PRECIO,0);
+  const TDEL=`<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>`;
+  wrap.innerHTML=`<table>
+    <thead><tr>
+      <th>Fecha</th><th class="num">Adultos</th><th class="num">Infantes</th>
+      <th class="num">Total</th><th class="right">Importe</th><th>Observación</th><th style="width:40px;"></th>
+    </tr></thead>
+    <tbody>${datos.map(d=>{const t=d.adultos+d.infantes; return`<tr>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;">${fmtF(d.fecha)}</td>
+      <td class="num"><span class="badge badge-blue">${d.adultos}</span></td>
+      <td class="num"><span class="badge badge-green">${d.infantes}</span></td>
+      <td class="num" style="font-weight:600;">${t}</td>
+      <td class="right text-gold">${fmt(t*PRECIO)}</td>
+      <td class="${d.obs?'':'muted'}">${d.obs||'Sin observación'}</td>
+      <td><button class="btn-del" onclick="eliminarDesayuno(${d.id})" title="Eliminar">${s(TDEL,14)}</button></td>
+    </tr>`}).join('')}</tbody>
+    <tfoot><tr>
+      <td>TOTAL · ${datos.length} registro${datos.length!==1?'s':''}</td>
+      <td class="num">${tA}</td><td class="num">${tInf}</td><td class="num">${tI}</td>
+      <td class="right text-gold">${fmt(tM)}</td><td colspan="2"></td>
+    </tr></tfoot>
+  </table>`;
+}
+
+// ─── RENDER TABLA EGRESOS ────────────────────────────────────────────────────
+function renderTablaEgresos() {
+  const wrap=document.getElementById('tabla-egresos-wrap');
+  if(egresos.length===0){
+    wrap.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><p>Sin egresos registrados.</p></div>`;
+    return;
+  }
+  const tp=egresos.reduce((s,e)=>s+e.monto,0);
+  const TDEL=`<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>`;
+  wrap.innerHTML=`<table>
+    <thead><tr><th>Fecha</th><th>Concepto</th><th class="right">Monto</th><th style="width:40px;"></th></tr></thead>
+    <tbody>${egresos.map(e=>`<tr>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;">${fmtF(e.fecha)}</td>
+      <td>${e.concepto}</td>
+      <td class="right text-green">${fmt(e.monto)}</td>
+      <td><button class="btn-del" onclick="eliminarEgreso(${e.id})" title="Eliminar">${s(TDEL,14)}</button></td>
+    </tr>`).join('')}</tbody>
+    <tfoot><tr>
+      <td colspan="2">TOTAL · ${egresos.length} egreso${egresos.length!==1?'s':''}</td>
+      <td class="right text-green">${fmt(tp)}</td><td></td>
+    </tr></tfoot>
+  </table>`;
+}
+
+// ─── RENDER RESUMEN ──────────────────────────────────────────────────────────
+function renderResumen() {
+  const totP =desayunos.reduce((s,d)=>s+d.adultos+d.infantes,0);
+  const debe =totP*PRECIO;
+  const pag  =egresos.reduce((s,e)=>s+e.monto,0);
+  const saldo=debe-pag;
+  const pf={};
+  desayunos.forEach(d=>{if(!pf[d.fecha])pf[d.fecha]={a:0,i:0}; pf[d.fecha].a+=d.adultos; pf[d.fecha].i+=d.infantes;});
+  const fechas=Object.keys(pf).sort();
+  document.getElementById('resumen-contenido').innerHTML=`
+    <div class="resumen-grid">
+      <div class="resumen-big" style="background:var(--gold-bg);border:1px solid var(--gold-bd);">
+        <div class="rb-label">Total acumulado que se debe al restaurante</div>
+        <div class="rb-value text-gold">${fmt(debe)}</div>
+        <div class="rb-sub">${totP} personas × Gs. 25.000</div>
+      </div>
+      <div class="resumen-big" style="background:${saldo>0?'var(--red-bg)':'var(--green-bg)'};border:1px solid ${saldo>0?'var(--red-bd)':'var(--green-bd)'};">
+        <div class="rb-label">${saldo>=0?'Saldo pendiente de pago':'Saldo a favor del hotel'}</div>
+        <div class="rb-value ${saldo>0?'text-red':'text-green'}">${fmt(Math.abs(saldo))}</div>
+        <div class="rb-sub">Pagado: ${fmt(pag)}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">${s('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>')} Detalle por fecha</div>
+      ${fechas.length===0?`<div class="empty"><p>Sin datos registrados.</p></div>`:
+      `<div class="table-wrap"><table>
+        <thead><tr><th>Fecha</th><th class="num">Adultos</th><th class="num">Infantes</th><th class="num">Total</th><th class="right">Importe</th></tr></thead>
+        <tbody>${fechas.map(f=>{const r=pf[f]; const t=r.a+r.i; return`<tr>
+          <td style="font-family:'DM Mono',monospace;font-size:12px;">${fmtF(f)}</td>
+          <td class="num"><span class="badge badge-blue">${r.a}</span></td>
+          <td class="num"><span class="badge badge-green">${r.i}</span></td>
+          <td class="num" style="font-weight:600;">${t}</td>
+          <td class="right text-gold">${fmt(t*PRECIO)}</td>
+        </tr>`}).join('')}</tbody>
+        <tfoot><tr><td colspan="4">TOTAL GENERAL</td><td class="right text-gold">${fmt(debe)}</td></tr></tfoot>
+      </table></div>`}
+    </div>`;
+}
+
+function renderAll() { renderKPIs(); renderTablaDesayunos(); renderTablaEgresos(); renderResumen(); }
+
+// ─── BACKUP ──────────────────────────────────────────────────────────────────
+function openBackup()  { document.getElementById('modal-backup').classList.add('open'); }
+function closeBackup() { document.getElementById('modal-backup').classList.remove('open'); }
+document.getElementById('modal-backup').addEventListener('click', e => { if(e.target===e.currentTarget) closeBackup(); });
+
+function descargarBackup() {
+  const data = { version:1, fecha: new Date().toISOString(), desayunos, egresos };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const now = new Date();
+  a.download = `backup_renty_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.json`;
+  a.click();
+  toast('Backup descargado ✓');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if(file) procesarArchivoBackup(file);
+}
+
+function cargarBackup(input) {
+  const file = input.files[0];
+  if(file) procesarArchivoBackup(file);
+  input.value = '';
+}
+
+function procesarArchivoBackup(file) {
+  if(!file.name.endsWith('.json')) { toast('Solo se aceptan archivos .json', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if(!data.desayunos || !data.egresos) throw new Error('Formato inválido');
+      if(!confirm(`¿Restaurar backup?\n\nSe cargarán ${data.desayunos.length} desayunos y ${data.egresos.length} egresos.\n\nEsto reemplazará los datos actuales.`)) return;
+      desayunos = data.desayunos;
+      egresos   = data.egresos;
+      save(); renderAll(); closeBackup();
+      toast(`Backup restaurado: ${desayunos.length} desayunos, ${egresos.length} egresos ✓`);
+    } catch(err) {
+      toast('Archivo inválido. Verificá que sea un backup de esta app.', 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ─── EXPORT EXCEL ────────────────────────────────────────────────────────────
+function exportExcel() {
+  if(typeof XLSX==='undefined'){ toast('Librería Excel no disponible','error'); return; }
+  const wb=XLSX.utils.book_new();
+  const totP=desayunos.reduce((s,d)=>s+d.adultos+d.infantes,0);
+  const debe=totP*PRECIO;
+  const pag=egresos.reduce((s,e)=>s+e.monto,0);
+
+  // Hoja 1
+  const dz=[['RENTY BEACH — Registro de Desayunos'],['Tarifa por persona (Gs.)',PRECIO],[],
+    ['Fecha','Adultos','Infantes','Total Personas','Importe (Gs.)','Observación']];
+  desayunos.forEach(d=>{const t=d.adultos+d.infantes; dz.push([fmtF(d.fecha),d.adultos,d.infantes,t,t*PRECIO,d.obs||'']);});
+  dz.push([],['TOTAL',desayunos.reduce((s,d)=>s+d.adultos,0),desayunos.reduce((s,d)=>s+d.infantes,0),totP,debe,'']);
+  const ws1=XLSX.utils.aoa_to_sheet(dz);
+  ws1['!cols']=[{wch:12},{wch:10},{wch:10},{wch:16},{wch:18},{wch:35}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Desayunos');
+
+  // Hoja 2
+  const eg=[['RENTY BEACH — Egresos'],[],['Fecha','Concepto','Monto (Gs.)']];
+  egresos.forEach(e=>eg.push([fmtF(e.fecha),e.concepto,e.monto]));
+  eg.push([],['','TOTAL PAGADO',pag]);
+  const ws2=XLSX.utils.aoa_to_sheet(eg);
+  ws2['!cols']=[{wch:12},{wch:40},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Egresos');
+
+  // Hoja 3
+  const saldo=debe-pag;
+  const pf={};
+  desayunos.forEach(d=>{if(!pf[d.fecha])pf[d.fecha]={a:0,i:0}; pf[d.fecha].a+=d.adultos; pf[d.fecha].i+=d.infantes;});
+  const rs=[['RENTY BEACH — Resumen General'],[],
+    ['Total personas desayunadas',totP],['Tarifa por persona (Gs.)',PRECIO],
+    ['Total a pagar al restaurante (Gs.)',debe],['Total egresos pagados (Gs.)',pag],
+    [saldo>=0?'Saldo pendiente (Gs.)':'Saldo a favor (Gs.)',Math.abs(saldo)],[],
+    ['Detalle por Fecha'],['Fecha','Adultos','Infantes','Total','Importe (Gs.)']];
+  Object.keys(pf).sort().forEach(f=>{const r=pf[f]; const t=r.a+r.i; rs.push([fmtF(f),r.a,r.i,t,t*PRECIO]);});
+  const ws3=XLSX.utils.aoa_to_sheet(rs);
+  ws3['!cols']=[{wch:30},{wch:12},{wch:12},{wch:12},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,ws3,'Resumen');
+
+  const now=new Date();
+  XLSX.writeFile(wb,`desayunos_renty_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.xlsx`);
+  toast('¡Reporte Excel descargado! ✓');
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+initData();
+renderAll();
+</script>
+</body>
+</html>
